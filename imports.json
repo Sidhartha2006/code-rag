@@ -1,0 +1,9 @@
+{
+  "test_repo\\auth.py": [
+    "from services.user_service import UserService"
+  ],
+  "test_repo\\main.py": [
+    "from auth import login"
+  ],
+  "test_repo\\services\\user_service.py": []
+}

@@ -1,0 +1,21 @@
+{
+  "uploads\\47892c4d\\tiny-rag-main\\tests\\test_rag.py": [
+    "from unittest.mock import MagicMock, patch",
+    "import pytest",
+    "from tiny_rag.rag import TinyRAG"
+  ],
+  "uploads\\47892c4d\\tiny-rag-main\\tiny_rag\\cli.py": [
+    "import argparse",
+    "import sys",
+    "from dotenv import load_dotenv",
+    "from tiny_rag.rag import TinyRAG",
+    "ort os\n\ni"
+  ],
+  "uploads\\47892c4d\\tiny-rag-main\\tiny_rag\\rag.py": [
+    "import json",
+    "import os",
+    "import numpy as np",
+    "from openai import OpenAI"
+  ],
+  "uploads\\47892c4d\\tiny-rag-main\\tiny_rag\\__init__.py": []
+}

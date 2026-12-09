@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Code RAG Assistant</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: #0f0f10; color: #ececf1; height: 100vh; overflow: hidden; }
+
+  /* LOGIN SCREEN */
+  #login-screen {
+    display: flex; align-items: center; justify-content: center;
+    height: 100vh; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+  }
+  .login-box {
+    background: #1e1e24; padding: 40px; border-radius: 12px;
+    width: 360px; box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+  .login-box h1 { font-size: 24px; margin-bottom: 8px; text-align: center; }
+  .login-box p { color: #8e8ea0; font-size: 13px; text-align: center; margin-bottom: 24px; }
+  .login-box input {
+    width: 100%; padding: 12px 14px; margin-bottom: 12px;
+    background: #2a2a32; border: 1px solid #3a3a42; border-radius: 8px;
+    color: #ececf1; font-size: 14px; outline: none;
+  }
+  .login-box input:focus { border-color: #4a9eff; }
+  .login-box button {
+    width: 100%; padding: 12px; background: #4a9eff; border: none;
+    border-radius: 8px; color: white; font-size: 15px; font-weight: 600;
+    cursor: pointer; transition: background 0.2s;
+  }
+  .login-box button:hover { background: #3a8eef; }
+  .toggle-link {
+    text-align: center; margin-top: 16px; font-size: 13px;
+    color: #8e8ea0; cursor: pointer;
+  }
+  .toggle-link:hover { color: #4a9eff; }
+  .error { color: #ff6b6b; font-size: 13px; text-align: center; margin-top: 8px; min-height: 18px; }
+
+  /* MAIN APP */
+  #app { display: none; height: 100vh; }
+  #app.active { display: flex; }
+
+  /* SIDEBAR */
+  #sidebar {
+    width: 260px; background: #18181b; display: flex; flex-direction: column;
+    border-right: 1px solid #2a2a32; transition: margin-left 0.3s ease;
+  }
+  #sidebar.closed { margin-left: -260px; }
+  .sidebar-header {
+    padding: 14px; display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid #2a2a32; gap: 8px;
+  }
+  .sidebar-header button {
+    background: transparent; border: 1px solid #3a3a42; color: #ececf1;
+    padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 13px;
+    flex: 1;
+  }
+  .sidebar-header button:hover { background: #2a2a32; }
+  .sidebar-header .upload-btn { background: #19c37d; border-color: #19c37d; }
+  .sidebar-header .upload-btn:hover { background: #17a86d; }
+  .chat-list { flex: 1; overflow-y: auto; padding: 8px; }
+  .chat-item {
+    padding: 10px 12px; margin-bottom: 4px; border-radius: 6px;
+    cursor: pointer; font-size: 13px; color: #c5c5d2;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .chat-item:hover { background: #2a2a32; }
+  .chat-item.active { background: #2a2a32; color: white; }
+  .sidebar-footer {
+    padding: 14px; border-top: 1px solid #2a2a32; font-size: 12px;
+    color: #8e8ea0; display: flex; justify-content: space-between; align-items: center;
+  }
+  .sidebar-footer button {
+    background: transparent; border: none; color: #8e8ea0;
+    cursor: pointer; font-size: 12px;
+  }
+  .sidebar-footer button:hover { color: #ff6b6b; }
+
+  /* MAIN AREA */
+  #main { flex: 1; display: flex; flex-direction: column; position: relative; }
+  #topbar {
+    padding: 12px 20px; display: flex; align-items: center;
+    border-bottom: 1px solid #2a2a32; gap: 12px;
+  }
+  #toggle-sidebar {
+    background: transparent; border: none; color: #ececf1;
+    font-size: 20px; cursor: pointer; padding: 4px 8px;
+  }
+  #toggle-sidebar:hover { background: #2a2a32; border-radius: 4px; }
+  #topbar h2 { font-size: 15px; font-weight: 500; flex: 1; }
+  #repo-status {
+    font-size: 12px; color: #8e8ea0;
+    padding: 4px 10px; background: #2a2a32; border-radius: 4px;
+  }
+
+  /* CHAT */
+  #chat-container { flex: 1; overflow-y: auto; padding: 20px; }
+  #chat-container::-webkit-scrollbar { width: 8px; }
+  #chat-container::-webkit-scrollbar-thumb { background: #3a3a42; border-radius: 4px; }
+
+  .welcome { text-align: center; margin-top: 80px; color: #8e8ea0; }
+  .welcome h1 { font-size: 28px; color: #ececf1; margin-bottom: 12px; }
+  .welcome p { font-size: 14px; }
+  .welcome .hint {
+    margin-top: 24px; font-size: 13px; padding: 12px 20px;
+    background: #1e1e24; border-radius: 8px; display: inline-block;
+    color: #c5c5d2;
+  }
+
+  .message { max-width: 780px; margin: 0 auto 20px; display: flex; gap: 14px; }
+  .avatar {
+    width: 32px; height: 32px; border-radius: 6px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 600;
+  }
+  .avatar.user { background: #4a9eff; }
+  .avatar.ai { background: #19c37d; }
+  .msg-content { flex: 1; font-size: 15px; line-height: 1.6; padding-top: 4px; word-wrap: break-word; }
+  .sources {
+    margin-top: 12px; padding: 10px; background: #1e1e24;
+    border-radius: 6px; font-size: 12px; color: #8e8ea0;
+  }
+  .sources strong { color: #c5c5d2; display: block; margin-bottom: 6px; }
+  .source-item { padding: 4px 0; }
+  .source-item code {
+    background: #2a2a32; padding: 2px 6px; border-radius: 3px;
+    color: #4a9eff; font-size: 11px;
+  }
+
+  /* INPUT */
+  #input-area {
+    padding: 16px 20px 24px; display: flex; justify-content: center;
+  }
+  #input-box {
+    max-width: 780px; width: 100%; display: flex; gap: 8px;
+    background: #1e1e24; border: 1px solid #3a3a42; border-radius: 12px;
+    padding: 8px 8px 8px 16px; align-items: flex-end;
+  }
+  #input-box:focus-within { border-color: #4a9eff; }
+  #user-input {
+    flex: 1; background: transparent; border: none; color: #ececf1;
+    font-size: 15px; resize: none; outline: none; padding: 8px 0;
+    max-height: 200px; font-family: inherit;
+  }
+  #send-btn {
+    background: #4a9eff; border: none; color: white;
+    width: 36px; height: 36px; border-radius: 8px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; font-size: 16px;
+    transition: background 0.2s;
+  }
+  #send-btn:hover { background: #3a8eef; }
+  #send-btn.stop { background: #ff6b6b; }
+  #send-btn.stop:hover { background: #ee5a5a; }
+
+  .cursor {
+    display: inline-block; width: 8px; height: 16px;
+    background: #4a9eff; animation: blink 1s infinite; vertical-align: middle;
+  }
+  @keyframes blink { 0%, 50% { opacity: 1; } 51%, 100% { opacity: 0; } }
+
+  .upload-modal {
+    display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.7); z-index: 999;
+    align-items: center; justify-content: center;
+  }
+  .upload-modal.active { display: flex; }
+  .upload-modal-content {
+    background: #1e1e24; padding: 30px; border-radius: 12px;
+    width: 400px; text-align: center;
+  }
+  .upload-modal-content h2 { margin-bottom: 16px; font-size: 18px; }
+  .upload-modal-content p { font-size: 13px; color: #8e8ea0; margin-bottom: 16px; }
+  .upload-modal-content input[type=file] {
+    width: 100%; padding: 12px; background: #2a2a32; border-radius: 8px;
+    color: #ececf1; margin-bottom: 16px; cursor: pointer;
+  }
+  .upload-modal-content button {
+    padding: 10px 20px; margin: 0 6px; border-radius: 6px;
+    border: none; cursor: pointer; font-size: 14px;
+  }
+  .upload-modal-content .primary { background: #4a9eff; color: white; }
+  .upload-modal-content .primary:hover { background: #3a8eef; }
+  .upload-modal-content .secondary { background: #2a2a32; color: #ececf1; }
+  .upload-modal-content .secondary:hover { background: #3a3a42; }
+
+  .status-msg {
+    font-size: 13px; margin-top: 12px; min-height: 18px;
+  }
+  .status-msg.success { color: #19c37d; }
+  .status-msg.error { color: #ff6b6b; }
+</style>
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div id="login-screen">
+  <div class="login-box">
+    <h1>Code RAG</h1>
+    <p>Ask questions about any Python codebase</p>
+    <input id="username" type="text" placeholder="Username" autocomplete="off">
+    <input id="password" type="password" placeholder="Password" autocomplete="off">
+    <button id="auth-btn" onclick="handleAuth()">Sign in</button>
+    <div class="toggle-link" onclick="toggleAuthMode()">
+      <span id="toggle-text">Don't have an account? Sign up</span>
+    </div>
+    <div class="error" id="error-msg"></div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <div id="sidebar">
+    <div class="sidebar-header">
+      <button onclick="newChat()">+ New</button>
+      <button class="upload-btn" onclick="openUploadModal()">📁 Upload</button>
+    </div>
+    <div class="chat-list" id="chat-list"></div>
+    <div class="sidebar-footer">
+      <span id="user-label">user</span>
+      <button onclick="logout()">Logout</button>
+    </div>
+  </div>
+
+  <div id="main">
+    <div id="topbar">
+      <button id="toggle-sidebar" onclick="toggleSidebar()">☰</button>
+      <h2 id="chat-title">New chat</h2>
+      <span id="repo-status">No repo uploaded</span>
+    </div>
+
+    <div id="chat-container">
+      <div class="welcome" id="welcome">
+        <h1>How can I help you?</h1>
+        <p>Ask anything about your uploaded Python codebase</p>
+        <div class="hint">Click <strong>📁 Upload</strong> in the sidebar to upload a ZIP of Python files</div>
+      </div>
+    </div>
+
+    <div id="input-area">
+      <div id="input-box">
+        <textarea id="user-input" rows="1" placeholder="Ask a question..." onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+        <button id="send-btn" onclick="handleSendClick()">→</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- UPLOAD MODAL -->
+<div class="upload-modal" id="upload-modal">
+  <div class="upload-modal-content">
+    <h2>Upload a Python Repo</h2>
+    <p>Upload a ZIP file containing .py files</p>
+    <input type="file" id="zip-file" accept=".zip">
+    <div>
+      <button class="secondary" onclick="closeUploadModal()">Cancel</button>
+      <button class="primary" onclick="uploadZip()">Upload</button>
+    </div>
+    <div class="status-msg" id="upload-status"></div>
+  </div>
+</div>
+
+<script>
+const API = "http://127.0.0.1:8000";
+let token = localStorage.getItem("token") || "";
+let username = localStorage.getItem("username") || "";
+let isSignup = false;
+let chats = JSON.parse(localStorage.getItem("chats") || "[]");
+let currentChatId = null;
+let hasRepo = false;
+let currentAbortController = null;
+
+// =============== AUTH ===============
+function toggleAuthMode() {
+  isSignup = !isSignup;
+  document.getElementById("auth-btn").textContent = isSignup ? "Sign up" : "Sign in";
+  document.getElementById("toggle-text").textContent = isSignup
+    ? "Already have an account? Sign in"
+    : "Don't have an account? Sign up";
+  document.getElementById("error-msg").textContent = "";
+}
+
+async function handleAuth() {
+  const u = document.getElementById("username").value.trim();
+  const p = document.getElementById("password").value;
+  const err = document.getElementById("error-msg");
+  err.textContent = "";
+
+  if (!u || !p) { err.textContent = "Please fill both fields"; return; }
+
+  const endpoint = isSignup ? "/v1/auth/register" : "/v1/auth/login";
+  try {
+    const res = await fetch(API + endpoint, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({username: u, password: p})
+    });
+    const data = await res.json();
+    if (!res.ok) { err.textContent = data.detail || "Failed"; return; }
+
+    if (isSignup) {
+      err.style.color = "#19c37d";
+      err.textContent = "Account created. Please sign in.";
+      isSignup = false;
+      document.getElementById("auth-btn").textContent = "Sign in";
+      document.getElementById("toggle-text").textContent = "Don't have an account? Sign up";
+      return;
+    }
+
+    token = data.token;
+    username = u;
+    localStorage.setItem("token", token);
+    localStorage.setItem("username", username);
+    showApp();
+  } catch (e) {
+    err.textContent = "Network error: " + e.message;
+  }
+}
+
+function logout() {
+  localStorage.removeItem("token");
+  localStorage.removeItem("username");
+  token = ""; username = "";
+  document.getElementById("app").classList.remove("active");
+  document.getElementById("login-screen").style.display = "flex";
+}
+
+function showApp() {
+  document.getElementById("login-screen").style.display = "none";
+  document.getElementById("app").classList.add("active");
+  document.getElementById("user-label").textContent = username;
+  renderChats();
+  if (chats.length === 0) newChat();
+}
+
+// =============== SIDEBAR ===============
+function toggleSidebar() {
+  document.getElementById("sidebar").classList.toggle("closed");
+}
+
+// =============== CHATS ===============
+function newChat() {
+  const id = Date.now().toString();
+  chats.unshift({id, title: "New chat", messages: []});
+  currentChatId = id;
+  saveChats();
+  renderChats();
+  renderMessages();
+  document.getElementById("chat-title").textContent = "New chat";
+}
+
+function renderChats() {
+  const list = document.getElementById("chat-list");
+  list.innerHTML = "";
+  chats.forEach(c => {
+    const el = document.createElement("div");
+    el.className = "chat-item" + (c.id === currentChatId ? " active" : "");
+    el.textContent = c.title;
+    el.onclick = () => { currentChatId = c.id; renderChats(); renderMessages(); };
+    list.appendChild(el);
+  });
+}
+
+function saveChats() {
+  localStorage.setItem("chats", JSON.stringify(chats.slice(0, 30)));
+}
+
+function getCurrentChat() {
+  return chats.find(c => c.id === currentChatId);
+}
+
+function renderMessages() {
+  const chat = getCurrentChat();
+  const container = document.getElementById("chat-container");
+  container.innerHTML = "";
+  if (!chat || chat.messages.length === 0) {
+    container.innerHTML = `<div class="welcome"><h1>How can I help you?</h1><p>Ask anything about your uploaded Python codebase</p></div>`;
+    return;
+  }
+  chat.messages.forEach(m => appendMessageHTML(m.role, m.content, m.sources, false));
+}
+
+function appendMessageHTML(role, content, sources, append = true) {
+  const container = document.getElementById("chat-container");
+  const welcome = container.querySelector(".welcome");
+  if (welcome) welcome.remove();
+
+  const msg = document.createElement("div");
+  msg.className = "message";
+  msg.innerHTML = `
+    <div class="avatar ${role}">${role === "user" ? "U" : "AI"}</div>
+    <div class="msg-content">${escapeHtml(content).replace(/\n/g, "<br>")}</div>
+  `;
+  if (sources && sources.length) {
+    const srcDiv = document.createElement("div");
+    srcDiv.className = "sources";
+    srcDiv.innerHTML = "<strong>Sources:</strong>" + sources.map(s =>
+      `<div class="source-item"><code>${escapeHtml(s.file)}</code> — ${escapeHtml(s.name)} (lines ${s.start_line}-${s.end_line})</div>`
+    ).join("");
+    msg.querySelector(".msg-content").appendChild(srcDiv);
+  }
+  container.appendChild(msg);
+  container.scrollTop = container.scrollHeight;
+  return msg;
+}
+
+function escapeHtml(t) {
+  return String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function autoResize(el) {
+  el.style.height = "auto";
+  el.style.height = Math.min(el.scrollHeight, 200) + "px";
+}
+
+function handleKey(e) {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    handleSendClick();
+  }
+}
+
+// =============== SEND / STOP ===============
+function handleSendClick() {
+  if (currentAbortController) {
+    currentAbortController.abort();
+  } else {
+    sendMessage();
+  }
+}
+
+function setSendButtonMode(mode) {
+  const btn = document.getElementById("send-btn");
+  if (mode === "stop") {
+    btn.textContent = "■";
+    btn.classList.add("stop");
+  } else {
+    btn.textContent = "→";
+    btn.classList.remove("stop");
+  }
+}
+
+async function sendMessage() {
+  const input = document.getElementById("user-input");
+  const text = input.value.trim();
+  if (!text) return;
+
+  const chat = getCurrentChat();
+  if (!chat) return;
+
+  chat.messages.push({role: "user", content: text});
+  if (chat.title === "New chat") {
+    chat.title = text.length > 40 ? text.slice(0, 40) + "..." : text;
+    document.getElementById("chat-title").textContent = chat.title;
+    renderChats();
+  }
+  saveChats();
+
+  appendMessageHTML("user", text, null);
+  input.value = "";
+  autoResize(input);
+
+  currentAbortController = new AbortController();
+  setSendButtonMode("stop");
+
+  const aiMsg = appendMessageHTML("ai", "", null);
+  const aiContent = aiMsg.querySelector(".msg-content");
+  aiContent.innerHTML = '<span class="cursor"></span>';
+
+  let fullAnswer = "";
+  let sources = [];
+
+  try {
+    const res = await fetch(API + "/query/stream", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + token
+      },
+      body: JSON.stringify({question: text}),
+      signal: currentAbortController.signal,
+    });
+
+    if (!res.ok) {
+      aiContent.textContent = "Error: " + res.status + " " + res.statusText;
+      setSendButtonMode("send");
+      currentAbortController = null;
+      return;
+    }
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+
+    while (true) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, {stream: true});
+
+      const events = buffer.split("\n\n");
+      buffer = events.pop();
+
+      for (const evt of events) {
+        const lines = evt.split("\n");
+        let eventName = "message";
+        let data = "";
+        for (const line of lines) {
+          if (line.startsWith("event:")) eventName = line.slice(6).trim();
+          if (line.startsWith("data:")) data += line.slice(5).trim();
+        }
+
+        if (eventName === "metadata") {
+          try { sources = JSON.parse(data).sources || []; } catch(e) {}
+        } else if (eventName === "token") {
+          fullAnswer += data + " ";
+          aiContent.innerHTML = escapeHtml(fullAnswer).replace(/\n/g, "<br>") + '<span class="cursor"></span>';
+          document.getElementById("chat-container").scrollTop = 999999;
+        } else if (eventName === "done") {
+          aiContent.innerHTML = escapeHtml(fullAnswer).replace(/\n/g, "<br>");
+          if (sources.length) {
+            const srcDiv = document.createElement("div");
+            srcDiv.className = "sources";
+            srcDiv.innerHTML = "<strong>Sources:</strong>" + sources.map(s =>
+              `<div class="source-item"><code>${escapeHtml(s.file)}</code> — ${escapeHtml(s.name)} (lines ${s.start_line}-${s.end_line})</div>`
+            ).join("");
+            aiContent.appendChild(srcDiv);
+          }
+        }
+      }
+    }
+
+    chat.messages.push({role: "ai", content: fullAnswer, sources});
+    saveChats();
+  } catch (e) {
+    if (e.name === "AbortError") {
+      aiContent.innerHTML = escapeHtml(fullAnswer).replace(/\n/g, "<br>") +
+        ' <em style="color:#8e8ea0;font-size:12px;">[stopped]</em>';
+      if (fullAnswer) {
+        chat.messages.push({role: "ai", content: fullAnswer, sources});
+        saveChats();
+      }
+    } else {
+      aiContent.textContent = "Network error: " + e.message;
+    }
+  }
+
+  setSendButtonMode("send");
+  currentAbortController = null;
+}
+
+// =============== UPLOAD ===============
+function openUploadModal() {
+  document.getElementById("upload-modal").classList.add("active");
+  document.getElementById("upload-status").textContent = "";
+  document.getElementById("zip-file").value = "";
+}
+
+function closeUploadModal() {
+  document.getElementById("upload-modal").classList.remove("active");
+}
+
+async function uploadZip() {
+  const fileInput = document.getElementById("zip-file");
+  const status = document.getElementById("upload-status");
+  const file = fileInput.files[0];
+
+  if (!file) {
+    status.className = "status-msg error";
+    status.textContent = "Please choose a file";
+    return;
+  }
+
+  status.className = "status-msg";
+  status.textContent = "Uploading and parsing... (may take 30-60s for large repos)";
+
+  const formData = new FormData();
+  formData.append("file", file);
+
+  try {
+    const res = await fetch(API + "/v1/upload", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + token },
+      body: formData
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      status.className = "status-msg error";
+      status.textContent = "Error: " + (data.detail || JSON.stringify(data));
+      return;
+    }
+
+    status.className = "status-msg success";
+    status.textContent = `Uploaded! ${data.num_files} files, ${data.num_chunks} chunks.`;
+
+    hasRepo = true;
+    document.getElementById("repo-status").textContent = `${data.num_files} files indexed`;
+    document.getElementById("repo-status").style.color = "#19c37d";
+
+    setTimeout(() => closeUploadModal(), 1500);
+  } catch (e) {
+    status.className = "status-msg error";
+    status.textContent = "Network error: " + e.message;
+  }
+}
+
+// =============== INIT ===============
+if (token) showApp();
+</script>
+</body>
+</html>

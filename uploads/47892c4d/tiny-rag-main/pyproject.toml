@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tiny-rag"
+version = "1.0.0"
+description = "🧠 The absolute minimal implementation of Retrieval-Augmented Generation (RAG) in under 100 lines of Python. Zero bloat."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Varun Ruhella" }]
+keywords = ["rag", "ai", "llm", "openai", "embeddings", "education"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+]
+requires-python = ">=3.9"
+dependencies = [
+    "openai>=1.0.0",
+    "numpy>=1.20.0",
+    "python-dotenv>=1.0.0"
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+    "black>=23.0",
+    "ruff>=0.1.0",
+]
+
+[project.scripts]
+tiny-rag = "tiny_rag.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/varungor365/tiny-rag"
+Repository = "https://github.com/varungor365/tiny-rag"

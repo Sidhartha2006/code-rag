@@ -1,0 +1,34 @@
+[
+  {
+    "file": "test_repo\\auth.py",
+    "name": "login",
+    "type": "function",
+    "start_line": 3,
+    "end_line": 5,
+    "content": "def login(username, password):\n    service = UserService()\n    return service.authenticate(username, password)"
+  },
+  {
+    "file": "test_repo\\main.py",
+    "name": "start_app",
+    "type": "function",
+    "start_line": 3,
+    "end_line": 5,
+    "content": "def start_app():\n    user = login(\"alice\", \"pass123\")\n    print(f\"Started for {user}\")"
+  },
+  {
+    "file": "test_repo\\services\\user_service.py",
+    "name": "UserService",
+    "type": "class",
+    "start_line": 1,
+    "end_line": 6,
+    "content": "class UserService:\n    def authenticate(self, username, password):\n        # Fake auth for demo\n        if password == \"pass123\":\n            return username\n        return None"
+  },
+  {
+    "file": "test_repo\\services\\user_service.py",
+    "name": "UserService.authenticate",
+    "type": "method",
+    "start_line": 2,
+    "end_line": 6,
+    "content": "def authenticate(self, username, password):\n        # Fake auth for demo\n        if password == \"pass123\":\n            return username\n        return None"
+  }
+]
